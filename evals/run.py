@@ -10,10 +10,8 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from apagent.cache import JsonFileCache
 from apagent.config import Settings
 from apagent.extraction.extractor import ExtractionResult, InvoiceExtractor
-from apagent.llm import get_chat_model
 from apagent.validation import validate_invoice
 from apagent.world import load_world
 from evals.datasets import load_cases
@@ -39,9 +37,7 @@ def main() -> None:
 
     settings = Settings()
     context = load_world(args.world).validation_context()
-    extractor = InvoiceExtractor.from_chat_model(
-        get_chat_model(settings), settings.model, JsonFileCache(settings.cache_dir)
-    )
+    extractor = InvoiceExtractor.from_settings(settings)
 
     results: list[CaseResult] = []
     for case in load_cases(args.cases):

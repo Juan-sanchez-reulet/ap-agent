@@ -10,12 +10,18 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
     "langchain>=1.4.0",
+    "langchain-anthropic>=1.9.3",
     "langchain-core>=1.6.3",
-    "langchain-google-genai>=4.4.0",
+    "langgraph>=1.2.11",
+    "langgraph-checkpoint-postgres>=3.3.0",
     "pdfplumber>=0.11.10",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
 ]
+
+[project.scripts]
+apagent = "apagent.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.14,<0.13.0"]

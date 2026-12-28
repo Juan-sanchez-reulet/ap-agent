@@ -5,15 +5,16 @@ from time import perf_counter
 from typing import Any
 
 from langchain_core.exceptions import OutputParserException
-from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import Runnable
 from pydantic import ValidationError
 
 from apagent.cache import JsonFileCache
+from apagent.config import Settings
 from apagent.domain import Invoice
 from apagent.extraction.pdf import PdfReadError, read_pdf_text
 from apagent.extraction.schema import ConversionError, ExtractedInvoice, to_invoice
+from apagent.llm import get_structured_model
 
 PROMPT_VERSION = "extract-v2"
 
@@ -59,10 +60,12 @@ class InvoiceExtractor:
         self.max_attempts = max_attempts
 
     @classmethod
-    def from_chat_model(
-        cls, llm: BaseChatModel, model_name: str, cache: JsonFileCache | None = None
-    ) -> "InvoiceExtractor":
-        return cls(llm.with_structured_output(ExtractedInvoice), model_name, cache)
+    def from_settings(cls, settings: Settings) -> "InvoiceExtractor":
+        return cls(
+            get_structured_model(settings, ExtractedInvoice),
+            settings.model,
+            JsonFileCache(settings.cache_dir),
+        )
 
     def extract_from_pdf(self, data: bytes) -> ExtractionResult:
         try:

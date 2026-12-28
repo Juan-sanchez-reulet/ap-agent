@@ -3,10 +3,8 @@
 import json
 from pathlib import Path
 
-from apagent.cache import JsonFileCache
 from apagent.config import Settings
 from apagent.extraction.extractor import InvoiceExtractor
-from apagent.llm import get_chat_model
 from apagent.validation import validate_invoice
 from apagent.world import load_world
 
@@ -15,9 +13,7 @@ DEFAULT_PDF = Path("evals/datasets/golden/G005/invoice.pdf")
 
 def main() -> None:
     settings = Settings()
-    extractor = InvoiceExtractor.from_chat_model(
-        get_chat_model(settings), settings.model, JsonFileCache(settings.cache_dir)
-    )
+    extractor = InvoiceExtractor.from_settings(settings)
     result = extractor.extract_from_pdf(DEFAULT_PDF.read_bytes())
     print(
         f"error={result.error} calls={result.llm_calls} "
