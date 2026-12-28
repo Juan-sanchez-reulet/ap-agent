@@ -11,10 +11,10 @@ Reading an invoice is a commodity; every ERP does OCR now. The interesting probl
 other one: **never letting a bad invoice reach the ledger, and proving it with numbers.**
 That is why the evaluation harness was built before the agent.
 
-> **Status: week 1 of 4 — the deterministic core and the eval harness are done and
-> measured; the LangGraph orchestration, the human review queue and the live Odoo
-> integration are next.** See [Roadmap](#roadmap). Every number below comes from a real
-> run, reproducible with the commands in [Quickstart](#quickstart).
+> **Status: the deterministic core and the eval harness are done; the LangGraph
+> orchestration, the human review queue and the live Odoo integration are next.** See
+> [Roadmap](#roadmap). Every number below comes from a real run, reproducible with the
+> commands in [Quickstart](#quickstart).
 
 ## What it does today
 
@@ -24,13 +24,23 @@ invoice.pdf
    ├─ read text layer ................................ pdfplumber (scanned PDFs are detected, not guessed at)
    ├─ extract fields ................................. Gemini, structured output, 1 retry, disk cache
    │     └─ prompt rule: transcribe literally, never "fix" a wrong total
-   ├─ validate (no LLM, no network, deterministic) .... arithmetic · Spanish invoicing rules · NIF/NIE/CIF checksums
+   ├─ validate (no LLM, no network, deterministic) .... arithmetic · Spanish invoicing and VAT rules · tax-ID checksums
+   │                                                    vendor master (unknown vendor, changed IBAN) · duplicates
    └─ report ......................................... per-field accuracy, detection precision/recall
 ```
 
 An extraction is never trusted on its own: it is only ever *input* to code that checks it.
 
+**If a control cannot run, the invoice is held.** A missing total, a withholding without its
+rate or a page that is only an image is an issue in itself, never a skipped check. Where the
+document gives another way to verify an amount (adding up the VAT bases when no subtotal is
+printed), the code uses it instead of bothering a human.
+
 ## Evaluation results
+
+> **These numbers are from 22 September 2026**, on cases G001–G010 with prompt `extract-v1`.
+> The set has since grown to 24 cases and the prompt to `extract-v2`; that combination has
+> **not been measured with a live model yet**.
 
 Ten hand-authored invoice cases: four clean (one and two VAT rates, 15% IRPF withholding
 for a freelancer, 19% for rent) and six with a deliberate error, rendered across four
@@ -51,7 +61,7 @@ number, invoice addressed to another company, VAT amount that does not match its
 **How to read that 100%.** It shows the pipeline works end to end and that the literal
 transcription rule holds — the model copies a wrong total instead of silently correcting
 it, which is what makes the error detectable at all. It does **not** show the extractor
-generalises: ten cases, layouts authored in this repo, no scans. Week 2 adds invoices
+generalises: ten cases, layouts authored in this repo, no scans. Still to come: invoices
 built outside the repo and a real-document benchmark. Full report:
 [`evals/results/`](evals/results).
 
@@ -96,7 +106,7 @@ Full spec: [`docs/design/ap-agent-v1-design.md`](docs/design/ap-agent-v1-design.
 Verified against **Odoo 19 Community** (self-hosted, `docker-compose.yml`) over both the
 JSON-2 API and legacy XML-RPC: vendor → confirmed purchase order → validated goods receipt
 → PO-linked **draft** vendor bill (378.00 + 79.38 = 457.38 €) → lookup by vendor + invoice
-reference, which is what makes draft creation idempotent under retries. Findings and the
+reference, the building block for not creating the same draft twice. Findings and the
 traps that cost time — installing accounting before the company has a country silently
 loads a generic USD chart — are in
 [`docs/spikes/2026-09-odoo-json2.md`](docs/spikes/2026-09-odoo-json2.md).
@@ -106,10 +116,10 @@ loads a generic USD chart — are in
 ```bash
 uv sync                      # Python 3.12 toolchain and dependencies
 cp .env.example .env         # then add a free Gemini API key from aistudio.google.com
-uv run pytest -q             # 97 tests, no API key and no network needed
+uv run pytest -q             # 182 tests, no API key and no network needed
 ```
 
-Run the evaluation over the golden set (~10 LLM calls, free tier, results cached):
+Run the evaluation over the golden set (~24 LLM calls, free tier, results cached):
 
 ```bash
 uv run python -m evals.run --cases evals/datasets/golden
@@ -126,11 +136,11 @@ uv run python -m scripts.odoo_spike --transport xmlrpc
 
 ```
 src/apagent/
-  domain/       Invoice, LineItem, TaxLine, Issue, Vendor, Account  (Decimal money, no floats)
-  validation/   tax_id · arithmetic · formal — pure functions, offline, behind validate_invoice()
+  domain/       Invoice, LineItem, TaxLine, Issue, Vendor, PostedBill  (Decimal money, no floats)
+  validation/   tax_id · iban · arithmetic · formal · fiscal · vendor · duplicates — pure, offline
   extraction/   pdf (text-layer detection) · schema (LLM-facing types + conversion) · extractor
   llm.py        provider-agnostic chat model with rate limiting
-  cache.py      content-hashed disk cache; doubles as recorded responses for CI
+  cache.py      content-hashed disk cache for model responses
   world.py      the fictional company's master data
 evals/          golden dataset, metrics, runner, markdown reports
 docs/           design spec, integration spike
@@ -138,15 +148,18 @@ docs/           design spec, integration spike
 
 ## Testing
 
-97 tests, all offline: table-driven validator tests, `hypothesis` property tests asserting
-the arithmetic checks never fire on a correctly computed invoice, scripted fake chat models
+182 tests, all offline: table-driven validator tests, `hypothesis` property tests asserting
+that the arithmetic checks never fire on a correctly computed invoice (four-decimal prices,
+mixed VAT rates, VAT rounded per line or per total) and never accept a wrong total, scripted fake chat models
 that assert the retry carries the validation error back to the model, PDF fixtures generated
 at test time, and the ground-truth consistency check described above. CI runs ruff, `mypy
 --strict`, and the suite on every push.
 
 ## Limitations
 
-- Scanned invoices are detected and rejected, not read yet (multimodal path: week 2).
+- Scanned invoices, and PDFs where any page has graphics but no text, are held, not read.
+- Euro invoices only. Tax IDs from outside Spain are checked by format, not by checksum, and
+  IDs from outside Europe are not recognised.
 - The golden set is small and its layouts are self-made; see the caveat above.
 - Single tenant, no authentication — it runs locally.
 - Spain only: Spanish VAT rates, IRPF withholding and the PGC chart of accounts.
@@ -155,9 +168,9 @@ at test time, and the ground-truth consistency check described above. CI runs ru
 
 ## Roadmap
 
-- **Week 2** — LangGraph orchestration, `FakeErp`, PO/receipt matching, account assignment,
-  duplicate and changed-IBAN controls, FastAPI, multimodal path for scans.
-- **Week 3** — bounded exception investigator with read-only tools, review queue UI,
-  `OdooErp` over JSON-2 with contract tests shared with `FakeErp`.
-- **Week 4** — eval iteration with before/after numbers, real-document extraction
-  benchmark, adversarial control tests, recorded demo.
+1. **End-to-end flow** — LangGraph with a Postgres checkpointer, PO/receipt matching, human
+   approval, `OdooErp` and `FakeErp` behind the same contract tests, adversarial tests.
+2. **Exception investigator** — bounded agent with read-only tools, compared against a
+   fixed-rule baseline.
+3. **Deployment** — review UI, AWS, traces and cost per invoice.
+4. **Pilot** — real invoices with a real user, before/after numbers, case study.
