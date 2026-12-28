@@ -16,9 +16,12 @@ from apagent.extraction.pdf import PdfReadError, read_pdf_text
 from apagent.extraction.schema import ConversionError, ExtractedInvoice, to_invoice
 from apagent.llm import get_structured_model
 
-PROMPT_VERSION = "extract-v2"
+PROMPT_VERSION = "extract-v3"
 
 SYSTEM_PROMPT = """You extract data from supplier invoices for an accounts-payable system.
+
+The text keeps the position it has on the page: blocks side by side are separate columns, so \
+read each column from top to bottom.
 
 Rules:
 - Transcribe values exactly as printed. Never correct, recompute or infer amounts, tax IDs \

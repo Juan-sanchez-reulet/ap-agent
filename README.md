@@ -155,6 +155,7 @@ Two ways to reach the model, set in `.env`:
 - **Your own Claude plan** (`claude_code:claude-haiku-5-5`): uses the Claude Code you are signed
   in to on this machine. For development and evals only: Anthropic does
   [not allow](https://code.claude.com/docs/en/legal-and-compliance) serving other people with it.
+  Needs a recent Claude Code: 2.1.358 works, 2.1.71 lacks the `--safe-mode` option.
 
 Process an invoice with the fictional company's data:
 

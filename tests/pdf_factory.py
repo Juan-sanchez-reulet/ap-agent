@@ -29,3 +29,15 @@ def make_blank_pdf() -> bytes:
     pdf.add_page()
     pdf.rect(10, 10, 50, 50)
     return bytes(pdf.output())
+
+
+def make_two_column_pdf(left: list[str], right: list[str]) -> bytes:
+    """Two blocks side by side, as in 'issuer | customer' headers."""
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=9)
+    pdf.add_page()
+    for x, lines in ((10, left), (110, right)):
+        for row, line in enumerate(lines):
+            pdf.set_xy(x, 20 + 5 * row)
+            pdf.cell(text=line)
+    return bytes(pdf.output())
