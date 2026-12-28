@@ -30,7 +30,10 @@ def check_iban(invoice: Invoice, vendor: Vendor | None) -> list[Issue]:
                 evidence={"found": invoice.issuer_iban},
             )
         ]
-    if vendor is not None and normalize_iban(invoice.issuer_iban) != normalize_iban(vendor.iban):
+    on_file = (
+        {normalize_iban(iban) for iban in [vendor.iban, *vendor.other_ibans]} if vendor else set()
+    )
+    if vendor is not None and normalize_iban(invoice.issuer_iban) not in on_file:
         return [
             Issue(
                 code=codes.IBAN_CHANGED,

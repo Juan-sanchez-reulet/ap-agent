@@ -1,0 +1,52 @@
+{
+  "B46871232": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "629"
+  },
+  "B98765431": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "628"
+  },
+  "48291735S": {
+    "vendor_type": "professional",
+    "requires_po": false,
+    "default_account": "623"
+  },
+  "B03456787": {
+    "vendor_type": "landlord",
+    "requires_po": false,
+    "default_account": "621"
+  },
+  "B46234563": {
+    "vendor_type": "company",
+    "requires_po": true,
+    "default_account": "629"
+  },
+  "B48111223": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "624"
+  },
+  "B46555660": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "629"
+  },
+  "B29444338": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "622"
+  },
+  "DE123456789": {
+    "vendor_type": "eu_company",
+    "requires_po": false,
+    "default_account": "629"
+  },
+  "B98123458": {
+    "vendor_type": "company",
+    "requires_po": false,
+    "default_account": "629"
+  }
+}

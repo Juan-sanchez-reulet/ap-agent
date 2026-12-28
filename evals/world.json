@@ -137,5 +137,22 @@
     {"vendor_id": "V001", "invoice_number": "PC-2026-0398", "issue_date": "2026-09-01", "total": "75.02"},
     {"vendor_id": "V004", "invoice_number": "ALQ-2026-09", "issue_date": "2026-08-01", "total": "1224.00"},
     {"vendor_id": "V006", "invoice_number": "TRN-26-1102", "issue_date": "2026-08-19", "total": "350.90"}
+  ],
+  "purchase_orders": [
+    {
+      "reference": "P-2026-031",
+      "vendor_id": "V005",
+      "lines": [
+        {"id": "P-2026-031/1", "description": "Monitor 27 pulgadas QHD", "quantity": "2", "unit_price": "189.00", "received": "2"}
+      ]
+    },
+    {
+      "reference": "P-2026-034",
+      "vendor_id": "V005",
+      "lines": [
+        {"id": "P-2026-034/1", "description": "Teclado mecánico USB", "quantity": "10", "unit_price": "45.00", "received": "6"},
+        {"id": "P-2026-034/2", "description": "Ratón inalámbrico", "quantity": "10", "unit_price": "19.50", "received": "10"}
+      ]
+    }
   ]
 }

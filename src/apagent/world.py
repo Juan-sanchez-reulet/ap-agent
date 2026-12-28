@@ -3,9 +3,9 @@
 from datetime import date
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from apagent.domain import Account, Company, PostedBill, Vendor
+from apagent.domain import Account, Company, PostedBill, PurchaseOrder, Vendor
 from apagent.validation import ValidationContext
 
 
@@ -15,6 +15,7 @@ class World(BaseModel):
     vendors: list[Vendor]
     accounts: list[Account]
     bills: list[PostedBill]
+    purchase_orders: list[PurchaseOrder] = Field(default_factory=list)
 
     def validation_context(self) -> ValidationContext:
         return ValidationContext(

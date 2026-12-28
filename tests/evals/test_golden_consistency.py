@@ -29,6 +29,10 @@ def test_every_issue_code_has_a_golden_case() -> None:
     covered = {code for case in CASES for code in case.expected.expected_issue_codes}
     without_case = {"SUBTOTAL_MISMATCH", "IRPF_AMOUNT_MISMATCH", "INVALID_IBAN"}
     without_case |= {"VAT_EXEMPTION_UNJUSTIFIED"}  # covered by unit tests only, for now
+    # Raised by the flow, not by the validators the golden set is scored on.
+    without_case |= {"PO_MISSING", "PO_NOT_FOUND", "NOT_ORDERED", "PRICE_MISMATCH"}
+    without_case |= {"QTY_EXCEEDS_RECEIPT", "ACCOUNT_MISSING", "LINE_VAT_UNKNOWN"}
+    without_case |= {"CREDIT_NOTE", "EXTRACTION_FAILED", "ERP_REJECTED", "ERP_TOTAL_MISMATCH"}
     assert all_codes - covered == without_case
 
 
