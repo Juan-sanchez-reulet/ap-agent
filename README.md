@@ -40,32 +40,29 @@ printed), the code uses it instead of bothering a human.
 
 ## Evaluation results
 
-> **These numbers are from 22 September 2026**, on cases G001–G010 with Gemini and prompt
-> `extract-v1`. The model is now Claude Haiku 5.5, the set has 24 cases and the prompt is
-> `extract-v2`; that combination has **not been measured with a live model yet**.
+Measured on 28 December 2026 with `claude-haiku-5-5` through a personal Claude plan, on 24
+synthetic invoices written in this repo: clean ones that a naive check would reject, and traps
+with one deliberate error each. One layout is in English and none is a scan.
 
-Ten hand-authored invoice cases: four clean (one and two VAT rates, 15% IRPF withholding
-for a freelancer, 19% for rent) and six with a deliberate error, rendered across four
-different layouts, one of them in English.
+| | Before the fix (`0addde9`) | After, run 1 (`cf009fa`) | After, run 2 |
+|---|---|---|---|
+| Invoices with every critical field right | 17 of 24 | 24 of 24 | 23 of 24 |
+| Exception detection, precision / recall | 48% / 87% | 100% / 100% | 100% / 100% |
+| False alarms | 14 | 0 | 0 |
 
-| | Result |
-|---|---|
-| Model | `gemini-3.5-flash-lite` (free tier) |
-| Critical fields correct (8 fields × 10 invoices) | **100%** |
-| Exception detection | **precision 100%, recall 100%** |
-| False alarms on clean invoices | **0** |
-| Cost / latency | 1 LLM call and ~18 s per invoice |
+**What the first run found.** In the seven invoices with an "issuer | customer" header the model
+swapped the two tax IDs, because the PDF text was read line by line across both columns. The
+controls would have held all seven, two of them for no reason. The text now keeps its position on
+the page.
 
-Detected, one case each: total that does not equal base + VAT − withholding, line total
-that does not equal quantity × price, CIF with an invalid check digit, missing invoice
-number, invoice addressed to another company, VAT amount that does not match its base.
+**The miss in run 2.** G002 prints two VAT amounts and no VAT total. The expected answer holds the
+sum, while the prompt forbids computing amounts: the model left it empty in one run and added it
+up in the other. The controls add up the amounts themselves, so the outcome does not change.
 
-**How to read that 100%.** It shows the pipeline works end to end and that the literal
-transcription rule holds — the model copies a wrong total instead of silently correcting
-it, which is what makes the error detectable at all. It does **not** show the extractor
-generalises: ten cases, layouts authored in this repo, no scans. Still to come: invoices
-built outside the repo and a real-document benchmark. Full report:
-[`evals/results/`](evals/results).
+**How to read that 100%.** The fix was written after seeing these same invoices fail, so this is a
+regression check, not proof that the extractor generalises. That needs invoices made outside this
+repo. Each run took about 5 s per invoice. An earlier measurement, with Gemini on the first ten
+cases, is in [`evals/results/`](evals/results).
 
 Two decisions behind the harness are worth more than the score:
 
@@ -225,7 +222,7 @@ half of the contract tests runs locally.
 
 ## Roadmap
 
-1. **Measure** — the 24 golden cases with Claude Haiku 5.5, then invoices made outside this repo.
+1. **Measure** — with invoices made outside this repo.
 2. **Exception investigator** — bounded agent with read-only tools, compared against a
    fixed-rule baseline.
 3. **Deployment** — review UI, AWS, traces and cost per invoice.

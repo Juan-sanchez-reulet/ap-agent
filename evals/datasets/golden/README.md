@@ -7,7 +7,7 @@ freelancer with 15% IRPF, rent with 19% IRPF) and six traps (wrong total, wrong 
 total, invalid CIF check digit, missing invoice number, wrong recipient, wrong VAT
 amount on an English template).
 
-**G011–G024**, not measured with a live model yet: clean invoices that a naive check rejects
+**G011–G024**, first measured on 28 December 2026: clean invoices that a naive check rejects
 (four-decimal electricity prices, VAT rounded line by line, exempt training, EU reverse
 charge, a credit note) and traps for the vendor, duplicate, VAT-rate, currency, date,
 withholding and missing-total controls. G004 doubles as a look-alike: same vendor and amount
