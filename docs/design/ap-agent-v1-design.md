@@ -5,6 +5,11 @@
 - **Author:** Juan Sánchez Reulet
 - **Target v1 date:** 2026-10-13
 
+- **Changed since (2026-12-28):** the model is Claude Haiku 5.5 instead of the Gemini free tier,
+  so the $0 budget no longer holds; a blocker cannot be approved, only corrected or rejected;
+  ordered, received and billed quantities come from the order lines, without a separate receipt.
+  The README describes what is built.
+
 ---
 
 ## 1. Summary

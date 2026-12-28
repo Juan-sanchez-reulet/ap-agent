@@ -1,6 +1,17 @@
-# Local Odoo 19 Community for the ERP integration spike (week 1) and OdooErp (week 3).
-# Not used by tests: those run against FakeErp.
+# app-db holds the state of every invoice. Odoo 19 Community (db + odoo) is optional: without
+# it the program uses the fake ERP, and the Odoo half of the contract tests is skipped.
 services:
+  app-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: apagent
+      POSTGRES_PASSWORD: apagent
+      POSTGRES_DB: apagent
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - app-db:/var/lib/postgresql/data
+
   db:
     image: postgres:16
     environment:
@@ -24,5 +35,6 @@ services:
       - odoo-data:/var/lib/odoo
 
 volumes:
+  app-db:
   odoo-db:
   odoo-data:
