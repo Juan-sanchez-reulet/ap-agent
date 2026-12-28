@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from apagent.domain import Invoice
+from apagent.domain import Invoice, LineItem
 from evals.metrics import CRITICAL_FIELDS, DetectionCounts, score_fields, score_issues
 
 
@@ -51,3 +51,20 @@ def test_precision_recall() -> None:
     assert counts.recall == 0.6
     assert DetectionCounts().precision is None
     assert (DetectionCounts(tp=1) + DetectionCounts(fn=1)) == DetectionCounts(tp=1, fn=1)
+
+
+def test_lines_and_iban_are_scored() -> None:
+    def invoice(price: str, iban: str) -> Invoice:
+        line = LineItem(
+            description="kWh",
+            quantity=Decimal(1250),
+            unit_price=Decimal(price),
+            line_total=Decimal("173"),
+        )
+        return Invoice(lines=[line], issuer_iban=iban)
+
+    expected = invoice("0.1384", "ES9121000418450200051332")
+    same = score_fields(expected, invoice("0.13840", "es91 2100 0418 4502 0005 1332"))
+    assert all(s.correct for s in same)
+    wrong = {s.field for s in score_fields(expected, invoice("0.14", "ES00")) if not s.correct}
+    assert wrong == {"lines", "issuer_iban"}

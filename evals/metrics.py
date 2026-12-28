@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from apagent.domain import Invoice, to_money
+from apagent.domain import Invoice, LineItem, to_money
+from apagent.validation.iban import normalize_iban
 from apagent.validation.tax_id import normalize_tax_id
 
 CRITICAL_FIELDS = (
@@ -15,6 +16,9 @@ CRITICAL_FIELDS = (
     "vat_total",
     "irpf_amount",
     "total",
+    "currency",
+    "issuer_iban",
+    "lines",
 )
 
 
@@ -26,12 +30,20 @@ class FieldScore:
     correct: bool
 
 
+def _line_key(line: LineItem) -> str:
+    return f"{line.quantity.normalize():f}x{line.unit_price.normalize():f}={line.line_total:.2f}"
+
+
 def normalize_field(field: str, value: object) -> str | None:
     """Compare what matters: 'no withholding' is the same whether it is null or 0.00."""
     if value is None:
         return "0.00" if field == "irpf_amount" else None
     if field.endswith("tax_id"):
         return normalize_tax_id(str(value))
+    if field == "issuer_iban":
+        return normalize_iban(str(value))
+    if isinstance(value, list):  # amounts only: descriptions may differ harmlessly
+        return "; ".join(_line_key(line) for line in value)
     if isinstance(value, Decimal):
         return str(to_money(value))
     if isinstance(value, date):

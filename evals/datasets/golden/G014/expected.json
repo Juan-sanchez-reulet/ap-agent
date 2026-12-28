@@ -1,0 +1,39 @@
+{
+  "case_id": "G014",
+  "description": "Trap: 18% VAT, a rate that Spain no longer has",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "PC-2026-0431",
+    "issue_date": "2026-09-17",
+    "issuer_name": "Papelería Central Valencia S.L.",
+    "issuer_tax_id": "B46871232",
+    "issuer_address": "Avenida del Puerto 112, 46023 Valencia",
+    "issuer_iban": "ES9121000418450200051332",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Papel A4 80 g (caja 5 paquetes)",
+        "quantity": "10",
+        "unit_price": "4.50",
+        "vat_rate": "18",
+        "line_total": "45.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "45.00",
+        "rate": "18",
+        "amount": "8.10"
+      }
+    ],
+    "subtotal": "45.00",
+    "vat_total": "8.10",
+    "total": "53.10",
+    "language": "es"
+  },
+  "expected_issue_codes": [
+    "INVALID_VAT_RATE"
+  ]
+}

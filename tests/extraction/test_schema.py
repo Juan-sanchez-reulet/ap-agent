@@ -67,3 +67,28 @@ def test_line_without_quantity_defaults_to_one_unit_at_line_total() -> None:
 def test_incomplete_tax_line_raises() -> None:
     with pytest.raises(ConversionError, match=r"tax_breakdown\[0\]"):
         to_invoice(_extracted(tax_breakdown=[ExtractedTaxLine(base=124.0, rate=21)]))
+
+
+def test_unit_price_keeps_its_decimals() -> None:
+    line = ExtractedLine(description="kWh", quantity=1250, unit_price=0.1384, line_total=173.0)
+    assert to_invoice(_extracted(lines=[line])).lines[0].unit_price == Decimal("0.1384")
+
+
+def test_text_only_lines_are_skipped() -> None:
+    lines = [ExtractedLine(description="Fee", line_total=50.0), ExtractedLine(description="Job 22")]
+    assert [line.description for line in to_invoice(_extracted(lines=lines)).lines] == ["Fee"]
+
+
+@pytest.mark.parametrize(("subtotal", "expected"), [(124.0, "18.60"), (-124.0, "-18.60")])
+@pytest.mark.parametrize("printed", [18.6, -18.6])
+def test_withholding_takes_the_sign_of_the_subtotal(
+    subtotal: float, expected: str, printed: float
+) -> None:
+    invoice = to_invoice(_extracted(subtotal=subtotal, irpf_rate=-15, irpf_amount=printed))
+    assert invoice.irpf_amount == Decimal(expected)
+    assert invoice.irpf_rate == Decimal(15)
+
+
+def test_currency_is_not_assumed() -> None:
+    assert to_invoice(_extracted()).currency is None
+    assert to_invoice(_extracted(currency="usd")).currency == "USD"

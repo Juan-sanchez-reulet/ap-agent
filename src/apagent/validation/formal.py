@@ -10,6 +10,7 @@ REQUIRED_FIELDS = (
     "issuer_name",
     "issuer_tax_id",
     "recipient_tax_id",
+    "total",
 )
 
 
@@ -17,27 +18,26 @@ def _is_missing(value: object) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
+def _missing(field: str, message: str) -> Issue:
+    return Issue(code=codes.MISSING_FIELD, severity=Severity.BLOCKER, field=field, message=message)
+
+
+def _charges_no_vat(invoice: Invoice) -> bool:
+    """Exempt invoices carry no breakdown; whether the reason is stated is a fiscal check."""
+    return invoice.vat_total == 0 or (
+        invoice.vat_total is None and invoice.vat_exemption_note is not None
+    )
+
+
 def check_formal(invoice: Invoice, company: Company) -> list[Issue]:
     issues: list[Issue] = []
     for field in REQUIRED_FIELDS:
         if _is_missing(getattr(invoice, field)):
-            issues.append(
-                Issue(
-                    code=codes.MISSING_FIELD,
-                    severity=Severity.BLOCKER,
-                    field=field,
-                    message=f"Required field '{field}' is missing",
-                )
-            )
-    if not invoice.tax_breakdown:
-        issues.append(
-            Issue(
-                code=codes.MISSING_FIELD,
-                severity=Severity.BLOCKER,
-                field="tax_breakdown",
-                message="VAT breakdown (base, rate, amount) is missing",
-            )
-        )
+            issues.append(_missing(field, f"Required field '{field}' is missing"))
+    if not invoice.lines:
+        issues.append(_missing("lines", "The invoice has no line items"))
+    if not invoice.tax_breakdown and not _charges_no_vat(invoice):
+        issues.append(_missing("tax_breakdown", "VAT breakdown (base, rate, amount) is missing"))
 
     for field in ("issuer_tax_id", "recipient_tax_id"):
         value = getattr(invoice, field)

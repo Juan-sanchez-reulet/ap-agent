@@ -1,0 +1,72 @@
+{
+  "case_id": "G019",
+  "description": "Clean invoice whose VAT is rounded line by line",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "PC-2026-0440",
+    "issue_date": "2026-09-21",
+    "issuer_name": "Papelería Central Valencia S.L.",
+    "issuer_tax_id": "B46871232",
+    "issuer_address": "Avenida del Puerto 112, 46023 Valencia",
+    "issuer_iban": "ES9121000418450200051332",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Bolígrafo azul",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      },
+      {
+        "description": "Bolígrafo rojo",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      },
+      {
+        "description": "Goma de borrar",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      },
+      {
+        "description": "Lápiz HB",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      },
+      {
+        "description": "Rotulador negro",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      },
+      {
+        "description": "Clips 33 mm",
+        "quantity": "1",
+        "unit_price": "1.12",
+        "vat_rate": "21",
+        "line_total": "1.12"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "6.72",
+        "rate": "21",
+        "amount": "1.44"
+      }
+    ],
+    "subtotal": "6.72",
+    "vat_total": "1.44",
+    "total": "8.16",
+    "language": "es"
+  },
+  "expected_issue_codes": []
+}

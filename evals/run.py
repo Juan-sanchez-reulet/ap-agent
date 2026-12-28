@@ -38,7 +38,7 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings()
-    world = load_world(args.world)
+    context = load_world(args.world).validation_context()
     extractor = InvoiceExtractor.from_chat_model(
         get_chat_model(settings), settings.model, JsonFileCache(settings.cache_dir)
     )
@@ -50,7 +50,7 @@ def main() -> None:
         except Exception as exc:  # network / quota errors must not abort the whole run
             extraction = ExtractionResult(None, None, f"LLM_ERROR: {exc}", 0, False, 0.0)
         predicted = (
-            sorted({i.code for i in validate_invoice(extraction.invoice, world.company)})
+            sorted({i.code for i in validate_invoice(extraction.invoice, context)})
             if extraction.invoice is not None
             else []
         )
@@ -67,6 +67,7 @@ def main() -> None:
                 llm_calls=extraction.llm_calls,
                 cache_hit=extraction.cache_hit,
                 seconds=extraction.seconds,
+                raw=extraction.raw.model_dump(mode="json") if extraction.raw else None,
             )
         )
         print(

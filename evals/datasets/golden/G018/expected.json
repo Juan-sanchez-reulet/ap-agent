@@ -1,0 +1,44 @@
+{
+  "case_id": "G018",
+  "description": "Clean electricity invoice with four-decimal unit prices",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "SEL-0926-3512",
+    "issue_date": "2026-09-20",
+    "issuer_name": "Suministros Eléctricos Levante S.L.",
+    "issuer_tax_id": "B98765431",
+    "issuer_address": "Calle Ciudad de Sevilla 12, 46988 Paterna",
+    "issuer_iban": "ES6000491500051234567892",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Energía consumida (kWh)",
+        "quantity": "1250",
+        "unit_price": "0.1384",
+        "vat_rate": "21",
+        "line_total": "173.00"
+      },
+      {
+        "description": "Potencia contratada (kW día)",
+        "quantity": "300",
+        "unit_price": "0.1047",
+        "vat_rate": "21",
+        "line_total": "31.41"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "204.41",
+        "rate": "21",
+        "amount": "42.93"
+      }
+    ],
+    "subtotal": "204.41",
+    "vat_total": "42.93",
+    "total": "247.34",
+    "language": "es"
+  },
+  "expected_issue_codes": []
+}

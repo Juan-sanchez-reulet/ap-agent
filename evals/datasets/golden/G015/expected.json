@@ -1,0 +1,40 @@
+{
+  "case_id": "G015",
+  "description": "Trap: invoice in US dollars",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "CN-88120",
+    "issue_date": "2026-09-10",
+    "issuer_name": "CloudNord GmbH",
+    "issuer_tax_id": "DE123456789",
+    "issuer_address": "Friedrichstraße 100, 10117 Berlin, Germany",
+    "issuer_iban": "DE89370400440532013000",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "USD",
+    "lines": [
+      {
+        "description": "Cloud hosting - September 2026",
+        "quantity": "1",
+        "unit_price": "240.00",
+        "vat_rate": "0",
+        "line_total": "240.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "240.00",
+        "rate": "0",
+        "amount": "0.00"
+      }
+    ],
+    "subtotal": "240.00",
+    "vat_total": "0.00",
+    "total": "240.00",
+    "vat_exemption_note": "VAT reverse charge, Article 196 Directive 2006/112/EC",
+    "language": "en"
+  },
+  "expected_issue_codes": [
+    "UNSUPPORTED_CURRENCY"
+  ]
+}

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from apagent.validation import validate_invoice
+from apagent.validation import codes, validate_invoice
 from apagent.world import load_world
 from evals.datasets import EvalCase, load_cases
 
@@ -13,8 +13,8 @@ CASES = load_cases(GOLDEN_DIR) if GOLDEN_DIR.exists() else []
 @pytest.mark.skipif(not CASES, reason="no golden cases yet")
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.expected.case_id)
 def test_expected_issues_match_validators(case: EvalCase) -> None:
-    world = load_world(Path("evals/world.json"))
-    codes = {issue.code for issue in validate_invoice(case.expected.invoice, world.company)}
+    context = load_world(Path("evals/world.json")).validation_context()
+    codes = {issue.code for issue in validate_invoice(case.expected.invoice, context)}
     assert codes == set(case.expected.expected_issue_codes)
 
 
@@ -22,6 +22,14 @@ def test_expected_issues_match_validators(case: EvalCase) -> None:
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.expected.case_id)
 def test_pdf_exists(case: EvalCase) -> None:
     assert case.pdf_path.is_file(), f"missing {case.pdf_path}"
+
+
+def test_every_issue_code_has_a_golden_case() -> None:
+    all_codes = {value for name, value in vars(codes).items() if name.isupper()}
+    covered = {code for case in CASES for code in case.expected.expected_issue_codes}
+    without_case = {"SUBTOTAL_MISMATCH", "IRPF_AMOUNT_MISMATCH", "INVALID_IBAN"}
+    without_case |= {"VAT_EXEMPTION_UNJUSTIFIED"}  # covered by unit tests only, for now
+    assert all_codes - covered == without_case
 
 
 def test_case_id_must_match_folder(tmp_path: Path) -> None:

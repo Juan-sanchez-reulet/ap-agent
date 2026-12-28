@@ -1,21 +1,25 @@
 """The fictional company's master data: single source for FakeErp, seeds and evals."""
 
+from datetime import date
 from pathlib import Path
 
 from pydantic import BaseModel
 
-from apagent.domain import Account, Company, Vendor
-from apagent.validation.tax_id import normalize_tax_id
+from apagent.domain import Account, Company, PostedBill, Vendor
+from apagent.validation import ValidationContext
 
 
 class World(BaseModel):
+    as_of: date  # the company's "today", so evals give the same result on any day
     company: Company
     vendors: list[Vendor]
     accounts: list[Account]
+    bills: list[PostedBill]
 
-    def vendor_by_tax_id(self, tax_id: str) -> Vendor | None:
-        wanted = normalize_tax_id(tax_id)
-        return next((v for v in self.vendors if normalize_tax_id(v.tax_id) == wanted), None)
+    def validation_context(self) -> ValidationContext:
+        return ValidationContext(
+            company=self.company, today=self.as_of, vendors=self.vendors, bills=self.bills
+        )
 
 
 def load_world(path: Path) -> World:

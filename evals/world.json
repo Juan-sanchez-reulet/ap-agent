@@ -1,4 +1,5 @@
 {
+  "as_of": "2026-09-30",
   "company": {
     "name": "Rivera Componentes Industriales S.L.",
     "tax_id": "B46123451",
@@ -103,6 +104,17 @@
       "requires_po": false,
       "aliases": ["CloudNord"],
       "default_account": "629"
+    },
+    {
+      "id": "V010",
+      "name": "Academia Turia Formación S.L.",
+      "tax_id": "B98123458",
+      "address": "Calle de Xàtiva 14, 46002 Valencia",
+      "iban": "ES6600190020961234567890",
+      "vendor_type": "company",
+      "requires_po": false,
+      "aliases": [],
+      "default_account": "629"
     }
   ],
   "accounts": [
@@ -120,5 +132,10 @@
     { "code": "206", "name": "Aplicaciones informáticas" },
     { "code": "216", "name": "Mobiliario" },
     { "code": "217", "name": "Equipos para procesos de información" }
+  ],
+  "bills": [
+    {"vendor_id": "V001", "invoice_number": "PC-2026-0398", "issue_date": "2026-09-01", "total": "75.02"},
+    {"vendor_id": "V004", "invoice_number": "ALQ-2026-09", "issue_date": "2026-08-01", "total": "1224.00"},
+    {"vendor_id": "V006", "invoice_number": "TRN-26-1102", "issue_date": "2026-08-19", "total": "350.90"}
   ]
 }

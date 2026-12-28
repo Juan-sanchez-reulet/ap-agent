@@ -1,4 +1,4 @@
-"""Spanish NIF/NIE/CIF checksum validation and EU VAT format checks (offline)."""
+"""Spanish NIF/NIE/CIF checksum validation and European VAT format checks (offline)."""
 
 import re
 
@@ -8,10 +8,38 @@ CIF_CONTROL_LETTERS = "JABCDEFGHI"
 _DNI_RE = re.compile(r"^\d{8}[A-Z]$")
 _NIE_RE = re.compile(r"^[XYZ]\d{7}[A-Z]$")
 _CIF_RE = re.compile(r"^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$")
-_EU_VAT_RE = re.compile(
-    r"^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
-    r"[A-Z0-9]{2,13}$"
-)
+# EU formats as published by VIES, plus Northern Ireland, the UK and Switzerland.
+_FOREIGN_VAT_FORMATS = {
+    "AT": r"U\d{8}",
+    "BE": r"[01]\d{9}",
+    "BG": r"\d{9,10}",
+    "CY": r"\d{8}[A-Z]",
+    "CZ": r"\d{8,10}",
+    "DE": r"\d{9}",
+    "DK": r"\d{8}",
+    "EE": r"\d{9}",
+    "EL": r"\d{9}",
+    "FI": r"\d{8}",
+    "FR": r"[A-Z0-9]{2}\d{9}",
+    "HR": r"\d{11}",
+    "HU": r"\d{8}",
+    "IE": r"\d[A-Z0-9+*]\d{5}[A-Z]{1,2}",
+    "IT": r"\d{11}",
+    "LT": r"(\d{9}|\d{12})",
+    "LU": r"\d{8}",
+    "LV": r"\d{11}",
+    "MT": r"\d{8}",
+    "NL": r"[A-Z0-9+*]{12}",
+    "PL": r"\d{10}",
+    "PT": r"\d{9}",
+    "RO": r"\d{2,10}",
+    "SE": r"\d{12}",
+    "SI": r"\d{8}",
+    "SK": r"\d{10}",
+    "XI": r"\d{9}(\d{3})?",
+    "GB": r"\d{9}(\d{3})?",
+    "CH": r"E\d{9}(MWST|TVA|IVA)?",
+}
 
 
 def normalize_tax_id(raw: str) -> str:
@@ -57,9 +85,14 @@ def is_valid_spanish_tax_id(raw: str) -> bool:
 
 
 def is_valid_tax_id(raw: str) -> bool:
-    """Spanish IDs are checksum-validated; other EU VAT numbers only format-checked."""
+    """Spanish IDs are checksum-validated; other European VAT numbers only format-checked."""
     value = normalize_tax_id(raw)
     if is_valid_spanish_tax_id(value):
         return True
     looks_spanish = bool(_DNI_RE.match(value) or _NIE_RE.match(value) or _CIF_RE.match(value))
-    return not looks_spanish and bool(_EU_VAT_RE.match(value))
+    foreign_format = _FOREIGN_VAT_FORMATS.get(value[:2])
+    return (
+        not looks_spanish
+        and foreign_format is not None
+        and re.fullmatch(foreign_format, value[2:]) is not None
+    )

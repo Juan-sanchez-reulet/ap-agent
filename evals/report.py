@@ -16,6 +16,7 @@ class CaseResult:
     llm_calls: int
     cache_hit: bool
     seconds: float
+    raw: dict[str, Any] | None = None  # full model answer, so a run can be audited later
 
 
 INFRA_PREFIX = "LLM_ERROR"

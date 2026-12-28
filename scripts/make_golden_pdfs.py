@@ -6,6 +6,7 @@ errors (that is what the traps test). Core fonts are latin-1, so we print 'EUR'.
 """
 
 import json
+import sys
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,20 @@ LAYOUTS = {
     "G008": "modern",
     "G009": "plain",
     "G010": "english",
+    "G011": "classic",
+    "G012": "modern",
+    "G013": "plain",
+    "G014": "classic",
+    "G015": "english",
+    "G016": "modern",
+    "G017": "plain",
+    "G018": "modern",
+    "G019": "classic",
+    "G020": "plain",
+    "G021": "english",
+    "G022": "modern",
+    "G023": "classic",
+    "G024": "plain",
 }
 
 
@@ -38,6 +53,20 @@ def en(value: str | float | Decimal | None) -> str:
     return "" if value is None else f"{Decimal(str(value)):,.2f}"
 
 
+def es_price(value: str) -> str:
+    """Like es(), but keeps extra decimals: 0.1384 -> 0,1384"""
+    decimals = value.partition(".")[2]
+    return value.replace(".", ",") if len(decimals) > 2 else es(value)
+
+
+def _currency(inv: dict[str, Any]) -> str:
+    return str(inv.get("currency") or "EUR")
+
+
+def _rate(value: str) -> str:
+    return f"{Decimal(value).normalize():f}"
+
+
 def _new(font: str = "Helvetica") -> FPDF:
     pdf = FPDF()
     pdf.add_page()
@@ -48,6 +77,12 @@ def _new(font: str = "Helvetica") -> FPDF:
 def _line(pdf: FPDF, text: str, size: int = 10, style: str = "", height: float = 5.5) -> None:
     pdf.set_font(pdf.font_family, style, size)
     pdf.cell(text=text, new_x="LMARGIN", new_y="NEXT", h=height)
+
+
+def _note(pdf: FPDF, inv: dict[str, Any]) -> None:
+    if inv.get("vat_exemption_note"):
+        pdf.ln(4)
+        _line(pdf, inv["vat_exemption_note"], size=8)
 
 
 def _table(
@@ -70,7 +105,7 @@ def _totals_es(inv: dict[str, Any]) -> list[tuple[str, str]]:
     for tax in inv["tax_breakdown"]:
         rows.append(
             (
-                f"IVA {es(tax['rate']).rstrip('0').rstrip(',')}% s/ {es(tax['base'])}",
+                f"IVA {_rate(tax['rate'])}% s/ {es(tax['base'])}",
                 f"{es(tax['amount'])} EUR",
             )
         )
@@ -81,7 +116,8 @@ def _totals_es(inv: dict[str, Any]) -> list[tuple[str, str]]:
                 f"-{es(inv['irpf_amount'])} EUR",
             )
         )
-    rows.append(("TOTAL FACTURA", f"{es(inv['total'])} EUR"))
+    if inv.get("total") is not None:
+        rows.append(("TOTAL FACTURA", f"{es(inv['total'])} EUR"))
     return rows
 
 
@@ -104,8 +140,8 @@ def classic(inv: dict[str, Any]) -> bytes:
     rows = [
         [
             ln["description"],
-            es(ln["quantity"]).rstrip("0").rstrip(","),
-            es(ln["unit_price"]),
+            es(ln["quantity"]).removesuffix(",00"),
+            es_price(ln["unit_price"]),
             es(ln["line_total"]),
         ]
         for ln in inv["lines"]
@@ -116,6 +152,7 @@ def classic(inv: dict[str, Any]) -> bytes:
         pdf.cell(110, 6, "", border=0)
         pdf.cell(45, 6, label, align="R")
         pdf.cell(35, 6, value, align="R", new_x="LMARGIN", new_y="NEXT")
+    _note(pdf, inv)
     return bytes(pdf.output())
 
 
@@ -148,7 +185,7 @@ def modern(inv: dict[str, Any]) -> bytes:
     rows = [
         [
             ln["description"],
-            f"{es(ln['quantity']).rstrip('0').rstrip(',')} x {es(ln['unit_price'])}",
+            f"{es(ln['quantity']).removesuffix(',00')} x {es_price(ln['unit_price'])}",
             es(ln["line_total"]),
         ]
         for ln in inv["lines"]
@@ -159,6 +196,7 @@ def modern(inv: dict[str, Any]) -> bytes:
         pdf.cell(100, 6, "", border=0)
         pdf.cell(50, 6, label, align="R")
         pdf.cell(30, 6, value, align="R", new_x="LMARGIN", new_y="NEXT")
+    _note(pdf, inv)
     return bytes(pdf.output())
 
 
@@ -176,16 +214,17 @@ def plain(inv: dict[str, Any]) -> bytes:
     pdf.ln(3)
     _line(pdf, "-" * 74, size=9)
     for ln in inv["lines"]:
-        qty = es(ln["quantity"]).rstrip("0").rstrip(",")
+        qty = es(ln["quantity"]).removesuffix(",00")
         _line(
             pdf,
-            f"{ln['description'][:40]:<42}{qty:>4} x {es(ln['unit_price']):>9}"
+            f"{ln['description'][:40]:<42}{qty:>4} x {es_price(ln['unit_price']):>9}"
             f"{es(ln['line_total']):>12}",
             size=9,
         )
     _line(pdf, "-" * 74, size=9)
     for label, value in _totals_es(inv):
         _line(pdf, f"{label:>56}{value:>18}", size=9)
+    _note(pdf, inv)
     return bytes(pdf.output())
 
 
@@ -214,16 +253,16 @@ def english(inv: dict[str, Any]) -> bytes:
     ]
     _table(pdf, ["Description", "Qty", "Unit price", "Amount"], rows, [95, 20, 30, 35])
     pdf.ln(4)
-    totals = [("Net amount", f"{en(inv['subtotal'])} EUR")]
+    currency = _currency(inv)
+    totals = [("Net amount", f"{en(inv['subtotal'])} {currency}")]
     for tax in inv["tax_breakdown"]:
-        totals.append(
-            (f"VAT {en(tax['rate']).rstrip('0').rstrip('.')}%", f"{en(tax['amount'])} EUR")
-        )
-    totals.append(("TOTAL DUE", f"{en(inv['total'])} EUR"))
+        totals.append((f"VAT {_rate(tax['rate'])}%", f"{en(tax['amount'])} {currency}"))
+    totals.append(("TOTAL DUE", f"{en(inv['total'])} {currency}"))
     for label, value in totals:
         pdf.cell(110, 6, "", border=0)
         pdf.cell(45, 6, label, align="R")
         pdf.cell(35, 6, value, align="R", new_x="LMARGIN", new_y="NEXT")
+    _note(pdf, inv)
     return bytes(pdf.output())
 
 
@@ -231,7 +270,11 @@ RENDERERS = {"classic": classic, "modern": modern, "plain": plain, "english": en
 
 
 def main() -> None:
+    """Render every case, or only the ones named as arguments: make_golden_pdfs G011 G012"""
+    only = set(sys.argv[1:])
     for folder in sorted(p for p in GOLDEN.iterdir() if p.is_dir()):
+        if only and folder.name not in only:
+            continue
         case = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
         renderer = RENDERERS[LAYOUTS[case["case_id"]]]
         (folder / "invoice.pdf").write_bytes(renderer(case["invoice"]))

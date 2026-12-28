@@ -8,7 +8,7 @@ from langchain_core.runnables import RunnableLambda
 from apagent.cache import JsonFileCache
 from apagent.extraction.extractor import InvoiceExtractor
 from apagent.extraction.schema import ExtractedInvoice, ExtractedLine, ExtractedTaxLine
-from tests.pdf_factory import make_blank_pdf, make_text_pdf
+from tests.pdf_factory import make_blank_pdf, make_partly_scanned_pdf, make_text_pdf
 
 VALID = ExtractedInvoice(
     invoice_number="PC-2026-0412",
@@ -95,3 +95,10 @@ def test_pdf_text_is_sent_to_llm() -> None:
     llm = ScriptedLLM(VALID)
     _extractor(llm).extract_from_pdf(make_text_pdf(["FACTURA PC-2026-0412", "Total 150,04 EUR"]))
     assert "PC-2026-0412" in str(llm.calls[0][-1].content)
+
+
+def test_partly_scanned_pdf_is_not_sent_to_the_llm() -> None:
+    llm = ScriptedLLM()
+    result = _extractor(llm).extract_from_pdf(make_partly_scanned_pdf())
+    assert result.error == "UNREAD_PAGES: 2" and result.invoice is None
+    assert llm.calls == []

@@ -1,0 +1,39 @@
+{
+  "case_id": "G011",
+  "description": "Trap: IBAN is valid but differs from the vendor master (payment fraud)",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "LB-2026-0104",
+    "issue_date": "2026-09-15",
+    "issuer_name": "Limpiezas Brillo S.L.",
+    "issuer_tax_id": "B29444338",
+    "issuer_address": "Calle Larios 3, 29005 Málaga",
+    "issuer_iban": "ES4701280010981234567890",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Limpieza de oficinas - septiembre 2026",
+        "quantity": "1",
+        "unit_price": "420.00",
+        "vat_rate": "21",
+        "line_total": "420.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "420.00",
+        "rate": "21",
+        "amount": "88.20"
+      }
+    ],
+    "subtotal": "420.00",
+    "vat_total": "88.20",
+    "total": "508.20",
+    "language": "es"
+  },
+  "expected_issue_codes": [
+    "IBAN_CHANGED"
+  ]
+}

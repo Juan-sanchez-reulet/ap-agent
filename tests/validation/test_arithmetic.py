@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -171,3 +172,76 @@ def test_any_correctly_computed_invoice_has_no_issues(
         total=subtotal + vat,
     )
     assert check_arithmetic(invoice) == []
+
+
+@pytest.mark.parametrize("missing", ["subtotal", "vat_total"])
+def test_total_is_still_checked_when_an_amount_is_not_printed(missing: str) -> None:
+    assert _codes(_invoice(**{missing: None})) == []
+    assert _codes(_invoice(**{missing: None}, total=Decimal("99999.00"))) == ["TOTAL_MISMATCH"]
+
+
+@pytest.mark.parametrize(
+    ("irpf", "missing"),
+    [({"irpf_amount": Decimal("32.10")}, "irpf_rate"), ({"irpf_rate": Decimal(15)}, "irpf_amount")],
+)
+def test_withholding_without_rate_or_amount_blocks(irpf: dict[str, Decimal], missing: str) -> None:
+    total = Decimal("258.94") - irpf.get("irpf_amount", Decimal(0))
+    issues = check_arithmetic(_invoice(**irpf, total=total))
+    assert [(i.code, i.field) for i in issues] == [("MISSING_FIELD", missing)]
+
+
+unit_prices = st.decimals(min_value=Decimal("0.0001"), max_value=Decimal("999.9999"), places=4)
+raw_lines_strategy = st.lists(
+    st.tuples(quantities, unit_prices, st.sampled_from([4, 10, 21])), min_size=1, max_size=15
+)
+
+
+def _computed_invoice(raw: list[tuple[int, Decimal, int]], per_line_vat: bool) -> Invoice:
+    lines = [
+        LineItem(
+            description="item",
+            quantity=Decimal(q),
+            unit_price=p,
+            vat_rate=Decimal(rate),
+            line_total=to_money(q * p),
+        )
+        for q, p, rate in raw
+    ]
+    taxes = []
+    for rate in sorted({rate for _, _, rate in raw}):
+        totals = [line.line_total for line in lines if line.vat_rate == rate]
+        base = sum(totals, Decimal(0))
+        amount = (
+            sum((to_money(total * rate / 100) for total in totals), Decimal(0))
+            if per_line_vat
+            else to_money(base * rate / 100)
+        )
+        taxes.append(TaxLine(base=base, rate=Decimal(rate), amount=amount))
+    subtotal = sum((line.line_total for line in lines), Decimal(0))
+    vat = sum((tax.amount for tax in taxes), Decimal(0))
+    return Invoice(
+        lines=lines, tax_breakdown=taxes, subtotal=subtotal, vat_total=vat, total=subtotal + vat
+    )
+
+
+@given(raw_lines_strategy, st.booleans())
+def test_long_prices_mixed_rates_and_both_vat_roundings_are_accepted(
+    raw: list[tuple[int, Decimal, int]], per_line_vat: bool
+) -> None:
+    assert check_arithmetic(_computed_invoice(raw, per_line_vat)) == []
+
+
+@given(
+    raw_lines_strategy,
+    st.sets(st.sampled_from(["subtotal", "vat_total"])),
+    st.decimals(min_value=Decimal("0.02"), max_value=Decimal("99999"), places=2),
+)
+def test_a_wrong_total_is_never_accepted_whatever_is_not_printed(
+    raw: list[tuple[int, Decimal, int]], not_printed: set[str], error: Decimal
+) -> None:
+    invoice = _computed_invoice(raw, per_line_vat=False)
+    assert invoice.total is not None
+    wrong = invoice.model_copy(
+        update={"total": invoice.total + error, **dict.fromkeys(not_printed)}
+    )
+    assert "TOTAL_MISMATCH" in _codes(wrong)

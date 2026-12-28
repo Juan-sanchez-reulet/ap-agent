@@ -69,3 +69,13 @@ def test_any_dni_with_correct_letter_is_valid(number: int) -> None:
     assert is_valid_spanish_tax_id(f"{number:08d}{letter}")
     wrong = DNI_LETTERS[(number + 1) % 23]
     assert not is_valid_spanish_tax_id(f"{number:08d}{wrong}")
+
+
+@pytest.mark.parametrize("value", ["DEXX", "DE12345678", "FR123", "GB12", "US123456789"])
+def test_malformed_foreign_vat_numbers_are_rejected(value: str) -> None:
+    assert not is_valid_tax_id(value)
+
+
+@pytest.mark.parametrize("value", ["GB 123 4567 89", "NL123456789B01", "PT123456789"])
+def test_well_formed_foreign_vat_numbers_are_accepted(value: str) -> None:
+    assert is_valid_tax_id(value)

@@ -15,7 +15,7 @@ from apagent.domain import Invoice
 from apagent.extraction.pdf import PdfReadError, read_pdf_text
 from apagent.extraction.schema import ConversionError, ExtractedInvoice, to_invoice
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 
 SYSTEM_PROMPT = """You extract data from supplier invoices for an accounts-payable system.
 
@@ -29,6 +29,9 @@ or dates. If the invoice's arithmetic or tax ID is wrong, copy the wrong value.
 - The issuer is the company sending the invoice; the recipient is the company being billed.
 - tax_breakdown: one entry per VAT rate with taxable base, rate (e.g. 21) and VAT amount.
 - irpf_rate / irpf_amount: withholding ("retención IRPF") as positive numbers, or null.
+- currency: ISO 4217 code of the printed currency or symbol, or null if none is printed.
+- vat_exemption_note: the printed reason for charging no VAT (exempt operation, reverse \
+charge, "inversión del sujeto pasivo"), copied as printed, or null.
 - language: ISO 639-1 code of the document language."""
 
 
@@ -68,6 +71,9 @@ class InvoiceExtractor:
             return ExtractionResult(None, None, f"PDF_UNREADABLE: {exc}", 0, False, 0.0)
         if not pdf.has_text_layer:
             return ExtractionResult(None, None, "NO_TEXT_LAYER", 0, False, 0.0)
+        if pdf.unread_pages:
+            pages = ", ".join(map(str, pdf.unread_pages))
+            return ExtractionResult(None, None, f"UNREAD_PAGES: {pages}", 0, False, 0.0)
         return self.extract_from_text(pdf.text)
 
     def extract_from_text(self, text: str) -> ExtractionResult:

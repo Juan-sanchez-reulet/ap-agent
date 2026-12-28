@@ -46,7 +46,7 @@ class Invoice(BaseModel):
     recipient_name: str | None = None
     recipient_tax_id: str | None = None
     po_reference: str | None = None
-    currency: str = "EUR"
+    currency: str | None = "EUR"
     lines: list[LineItem] = Field(default_factory=list)
     tax_breakdown: list[TaxLine] = Field(default_factory=list)
     irpf_rate: Decimal | None = None
@@ -54,6 +54,7 @@ class Invoice(BaseModel):
     subtotal: Decimal | None = None
     vat_total: Decimal | None = None
     total: Decimal | None = None
+    vat_exemption_note: str | None = None
     language: str | None = None
 
 
@@ -80,6 +81,15 @@ class Vendor(BaseModel):
     requires_po: bool = False
     aliases: list[str] = Field(default_factory=list)
     default_account: str
+
+
+class PostedBill(BaseModel):
+    """A vendor bill already registered in the ERP."""
+
+    vendor_id: str
+    invoice_number: str
+    issue_date: date
+    total: Decimal
 
 
 class Account(BaseModel):

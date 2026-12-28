@@ -1,8 +1,10 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from apagent.domain import Company, Invoice, LineItem, TaxLine
-from apagent.validation import validate_invoice
+from apagent.validation import ValidationContext, validate_invoice
 from apagent.validation.formal import check_formal
 
 COMPANY = Company(
@@ -76,5 +78,18 @@ def test_invalid_recipient_tax_id_is_not_also_wrong_recipient() -> None:
 
 
 def test_validate_invoice_combines_formal_and_arithmetic() -> None:
-    issues = validate_invoice(_invoice(invoice_number=None, total=Decimal("600.00")), COMPANY)
-    assert sorted(i.code for i in issues) == ["MISSING_FIELD", "TOTAL_MISMATCH"]
+    context = ValidationContext(company=COMPANY, today=date(2026, 9, 30))
+    issues = validate_invoice(_invoice(invoice_number=None, total=Decimal("600.00")), context)
+    assert sorted(i.code for i in issues) == ["MISSING_FIELD", "TOTAL_MISMATCH", "UNKNOWN_VENDOR"]
+
+
+@pytest.mark.parametrize("field", ["total", "lines"])
+def test_missing_amounts_block_the_invoice(field: str) -> None:
+    issues = check_formal(_invoice(**{field: [] if field == "lines" else None}), COMPANY)
+    assert [(i.code, i.field, i.severity) for i in issues] == [("MISSING_FIELD", field, "blocker")]
+
+
+def test_exempt_invoice_needs_no_vat_breakdown() -> None:
+    note = "Exenta, art. 20 Ley 37/1992"
+    exempt = _invoice(tax_breakdown=[], vat_total=None, vat_exemption_note=note)
+    assert check_formal(exempt, COMPANY) == []

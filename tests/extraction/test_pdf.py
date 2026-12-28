@@ -1,7 +1,7 @@
 import pytest
 
-from apagent.extraction.pdf import PdfReadError, read_pdf_text
-from tests.pdf_factory import make_blank_pdf, make_text_pdf
+from apagent.extraction.pdf import MAX_PAGES, PdfReadError, read_pdf_text
+from tests.pdf_factory import make_blank_pdf, make_partly_scanned_pdf, make_text_pdf
 
 
 def test_reads_text_layer() -> None:
@@ -20,3 +20,14 @@ def test_blank_pdf_has_no_text_layer() -> None:
 def test_non_pdf_raises() -> None:
     with pytest.raises(PdfReadError):
         read_pdf_text(b"this is not a pdf")
+
+
+def test_pages_with_graphics_but_no_text_are_reported() -> None:
+    assert read_pdf_text(make_partly_scanned_pdf()).unread_pages == (2,)
+    assert read_pdf_text(make_partly_scanned_pdf(second_page_has_graphics=False)).unread_pages == ()
+
+
+def test_too_many_pages_raises() -> None:
+    long_pdf = make_text_pdf(["line"] * 80 * (MAX_PAGES + 1))
+    with pytest.raises(PdfReadError, match="limit is 20"):
+        read_pdf_text(long_pdf)

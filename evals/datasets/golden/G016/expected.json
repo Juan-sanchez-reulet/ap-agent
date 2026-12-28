@@ -1,0 +1,39 @@
+{
+  "case_id": "G016",
+  "description": "Trap: total amount is not printed",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "CT/26/0912",
+    "issue_date": "2026-09-18",
+    "issuer_name": "Cafés y Catering Turia S.L.",
+    "issuer_tax_id": "B46555660",
+    "issuer_address": "Calle de Russafa 45, 46004 Valencia",
+    "issuer_iban": "ES3114650100981234567890",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Catering reunión comercial",
+        "quantity": "12",
+        "unit_price": "14.50",
+        "vat_rate": "10",
+        "line_total": "174.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "174.00",
+        "rate": "10",
+        "amount": "17.40"
+      }
+    ],
+    "subtotal": "174.00",
+    "vat_total": "17.40",
+    "total": null,
+    "language": "es"
+  },
+  "expected_issue_codes": [
+    "MISSING_FIELD"
+  ]
+}

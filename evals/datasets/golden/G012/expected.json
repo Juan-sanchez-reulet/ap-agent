@@ -1,0 +1,39 @@
+{
+  "case_id": "G012",
+  "description": "Trap: already registered invoice sent again with its number written differently",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "TRN 26/1102",
+    "issue_date": "2026-08-19",
+    "issuer_name": "Transportes Rápidos del Norte S.L.",
+    "issuer_tax_id": "B48111223",
+    "issuer_address": "Calle Ribera de Deusto 50, 48014 Bilbao",
+    "issuer_iban": "ES1330580100271234567890",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Transporte Valencia - Bilbao",
+        "quantity": "2",
+        "unit_price": "145.00",
+        "vat_rate": "21",
+        "line_total": "290.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "290.00",
+        "rate": "21",
+        "amount": "60.90"
+      }
+    ],
+    "subtotal": "290.00",
+    "vat_total": "60.90",
+    "total": "350.90",
+    "language": "es"
+  },
+  "expected_issue_codes": [
+    "DUPLICATE_INVOICE"
+  ]
+}

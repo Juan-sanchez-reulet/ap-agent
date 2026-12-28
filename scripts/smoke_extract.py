@@ -27,7 +27,7 @@ def main() -> None:
         return
     print(json.dumps(result.invoice.model_dump(mode="json"), indent=2, ensure_ascii=False))
     world = load_world(Path("evals/world.json"))
-    for issue in validate_invoice(result.invoice, world.company):
+    for issue in validate_invoice(result.invoice, world.validation_context()):
         print(f"ISSUE {issue.code} [{issue.field}] {issue.message}")
 
 

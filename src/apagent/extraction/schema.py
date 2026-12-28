@@ -46,6 +46,10 @@ class ExtractedInvoice(BaseModel):
     subtotal: float | None = Field(default=None, description="Total taxable base before VAT")
     vat_total: float | None = Field(default=None, description="Total VAT amount")
     total: float | None = Field(default=None, description="Amount payable as printed")
+    vat_exemption_note: str | None = Field(
+        default=None,
+        description="Printed legal reason for charging no VAT (exemption or reverse charge)",
+    )
     language: str | None = Field(default=None, description="ISO 639-1 code, e.g. es")
 
 
@@ -73,12 +77,26 @@ def _rate(value: float | None) -> Decimal | None:
     return None if value is None else Decimal(str(value))
 
 
+def _withholding(amount: float | None, subtotal: float | None) -> Decimal | None:
+    """Withholding is printed as '-120,00' or '120,00'; store it with the subtotal's sign."""
+    if amount is None:
+        return None
+    value = abs(to_money(amount))
+    return -value if subtotal is not None and subtotal < 0 else value
+
+
+def _is_text_only(line: ExtractedLine) -> bool:
+    """A comment row such as 'Works order 22': no quantity and no amounts."""
+    return line.quantity is None and line.unit_price is None and line.line_total is None
+
+
 def _line(line: ExtractedLine, index: int) -> LineItem:
     if line.line_total is None:
         raise ConversionError(f"lines[{index}].line_total is missing")
     line_total = to_money(line.line_total)
     quantity = Decimal(str(line.quantity)) if line.quantity is not None else Decimal(1)
-    unit_price = to_money(line.unit_price) if line.unit_price is not None else line_total
+    # Not rounded to cents: electricity or telephony prices carry four decimals or more.
+    unit_price = Decimal(str(line.unit_price)) if line.unit_price is not None else line_total
     return LineItem(
         description=_text(line.description) or "",
         quantity=quantity,
@@ -111,13 +129,14 @@ def to_invoice(extracted: ExtractedInvoice) -> Invoice:
         recipient_name=_text(extracted.recipient_name),
         recipient_tax_id=_text(extracted.recipient_tax_id),
         po_reference=_text(extracted.po_reference),
-        currency=_text(extracted.currency) or "EUR",
-        lines=[_line(line, i) for i, line in enumerate(extracted.lines)],
+        currency=(_text(extracted.currency) or "").upper() or None,
+        lines=[_line(line, i) for i, line in enumerate(extracted.lines) if not _is_text_only(line)],
         tax_breakdown=[_tax_line(tax, i) for i, tax in enumerate(extracted.tax_breakdown)],
-        irpf_rate=_rate(extracted.irpf_rate),
-        irpf_amount=_money(extracted.irpf_amount),
+        irpf_rate=None if extracted.irpf_rate is None else abs(Decimal(str(extracted.irpf_rate))),
+        irpf_amount=_withholding(extracted.irpf_amount, extracted.subtotal),
         subtotal=_money(extracted.subtotal),
         vat_total=_money(extracted.vat_total),
         total=_money(extracted.total),
+        vat_exemption_note=_text(extracted.vat_exemption_note),
         language=_text(extracted.language),
     )

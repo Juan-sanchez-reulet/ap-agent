@@ -1,0 +1,39 @@
+{
+  "case_id": "G013",
+  "description": "Trap: well-formed invoice from a vendor that is not on file",
+  "source": "synthetic",
+  "invoice": {
+    "invoice_number": "2026/A-77",
+    "issue_date": "2026-09-16",
+    "issuer_name": "Protección Contraincendios Mislata S.L.",
+    "issuer_tax_id": "B46771234",
+    "issuer_address": "Calle Mayor 41, 46920 Mislata",
+    "issuer_iban": "ES7620770024003102575766",
+    "recipient_name": "Rivera Componentes Industriales S.L.",
+    "recipient_tax_id": "B46123451",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Revisión de extintores",
+        "quantity": "6",
+        "unit_price": "18.50",
+        "vat_rate": "21",
+        "line_total": "111.00"
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "base": "111.00",
+        "rate": "21",
+        "amount": "23.31"
+      }
+    ],
+    "subtotal": "111.00",
+    "vat_total": "23.31",
+    "total": "134.31",
+    "language": "es"
+  },
+  "expected_issue_codes": [
+    "UNKNOWN_VENDOR"
+  ]
+}

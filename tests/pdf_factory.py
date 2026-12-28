@@ -12,6 +12,18 @@ def make_text_pdf(lines: list[str]) -> bytes:
     return bytes(pdf.output())
 
 
+def make_partly_scanned_pdf(second_page_has_graphics: bool = True) -> bytes:
+    """Page 1 has text; page 2 has none, as in a scan (or is simply empty)."""
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=11)
+    pdf.add_page()
+    pdf.cell(text="FACTURA PC-2026-0412, page 1 of 2")
+    pdf.add_page()
+    if second_page_has_graphics:
+        pdf.rect(10, 10, 50, 50)
+    return bytes(pdf.output())
+
+
 def make_blank_pdf() -> bytes:
     pdf = FPDF()
     pdf.add_page()
